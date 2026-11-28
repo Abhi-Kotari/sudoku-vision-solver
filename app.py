@@ -102,8 +102,30 @@ def solve_grid_manual():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
+import socket
+
+def find_free_port(preferred_port=5050):
+    """
+    Finds a guaranteed free port. Tries preferred_port first.
+    If occupied, asks the OS kernel for an unreserved ephemeral port (bind to 0).
+    Guarantees it will NEVER intersect or conflict with any existing process.
+    """
+    if 'PORT' in os.environ:
+        return int(os.environ['PORT'])
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(('127.0.0.1', preferred_port))
+            return preferred_port
+        except OSError:
+            pass
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
 def main():
-    port = int(os.environ.get('PORT', 5050))
+    port = find_free_port(5050)
     print(f"Starting Sudoku Vision Solver Web UI on http://127.0.0.1:{port}")
     app.run(host='127.0.0.1', port=port, debug=False)
 

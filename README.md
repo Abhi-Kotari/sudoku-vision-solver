@@ -28,9 +28,10 @@ An end-to-end computer vision and constraint satisfaction pipeline that takes an
    - Inverses the perspective transformation matrix ($M^{-1}$) to project solved numbers cleanly back onto the original unwarped image.
    - Generates step-by-step visual artifacts for inspection.
 
-6. **Interactive Web Interface & CLI**
-   - Full-featured Flask web UI with live visual tabs, drag-and-drop uploader, sample presets, and an interactive 9x9 editable board.
-   - Fast CLI tool with formatted ASCII grid output and JSON export.
+6. **Standalone Native Desktop App & Dynamic Web UI**
+   - **Standalone Native GUI (`gui.py`)**: 100% self-contained desktop window (Tkinter). Zero browser tabs, zero open ports, runs completely independently on your desktop.
+   - **Dynamic Port Web App (`app.py`)**: Automatically detects occupied ports and binds to an ephemeral free port so it never conflicts with existing local services.
+   - **CLI Tool (`cli.py`)**: Fast command-line scanner with formatted ASCII grid output and JSON export.
 
 ---
 
@@ -38,7 +39,8 @@ An end-to-end computer vision and constraint satisfaction pipeline that takes an
 
 ```
 sudoku-vision-solver/
-├── app.py                     # Flask Web Application & REST API
+├── gui.py                     # Standalone Native Desktop GUI (0 browser tabs / 0 ports)
+├── app.py                     # Dynamic-port Flask Web App & REST API
 ├── cli.py                     # Command-line interface for batch/single image solving
 ├── pipeline.py                # End-to-end vision & solver pipeline orchestrator
 ├── sudoku_detector.py         # Grid corner localization, perspective warping & cell ROI

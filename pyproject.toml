@@ -20,4 +20,5 @@ dependencies = [
 
 [project.scripts]
 sudoku-scan = "cli:main"
+sudoku-gui = "gui:main"
 sudoku-web = "app:main"
