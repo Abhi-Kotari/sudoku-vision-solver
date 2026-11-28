@@ -132,29 +132,35 @@ python /Users/akotari/sudoku-vision-solver/cli.py samples/sample_digital_print.p
 
 ---
 
-### 3. Launching the Interactive Web UI
+### 3. Native macOS Standalone Application
 
-Start the local Flask development server:
+A dedicated native Mach-O application package is installed at:
+```
+/Users/akotari/Applications/Sudoku Vision Solver.app
+```
+
+Launch it with a double click from Finder or via terminal:
 ```bash
-python /Users/akotari/sudoku-vision-solver/app.py
-```
-Open your browser to:
-```
-http://127.0.0.1:5050
+open "/Users/akotari/Applications/Sudoku Vision Solver.app"
 ```
 
-The Web UI allows you to:
-- Test the 3 provided puzzle types with one click.
-- Upload any custom Sudoku image from your computer.
-- Switch between visualization tabs: Scan Detection, Solution Overlay, Solved Grid, and Original.
-- Edit or fine-tune numbers directly in the live 9x9 interactive board.
-- Solve and view instant performance metrics.
+**Features:**
+- **Zero Browser Interference**: Dynamically binds to kernel-assigned ephemeral ports so it never collides with running dev servers.
+- **Dedicated Window Mode**: Launches in an isolated chromeless window (`--app`) with its own temporary user data profile, never intersecting your browser tabs or sessions.
+- **Apple Style Guide Alignment**: Clean SF Pro typography, title-case action buttons, sliding segmented pill controls, squircle card rounding, and neutral system palettes.
+- **Pristine Empty State**: Launches with a clean drag-and-drop workspace without auto-loading sample images off rip. Sample puzzles are tucked into a clean popover menu.
 
 ---
 
-### 4. Running the Test Suite
+### 4. Running the Web UI in Development Mode
+```bash
+python /Users/akotari/sudoku-vision-solver/app.py
+```
+Open `http://127.0.0.1:5050` (or the dynamic port printed to terminal).
 
-Execute the test suite to verify end-to-end scanning accuracy and solver validation:
+---
+
+### 5. Running the Test Suite
 ```bash
 python /Users/akotari/sudoku-vision-solver/tests/test_pipeline.py
 ```
