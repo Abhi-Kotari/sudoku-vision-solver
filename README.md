@@ -1,169 +1,89 @@
 # Sudoku Vision & Autonomous Solver
 
-An end-to-end computer vision and constraint satisfaction pipeline that takes an arbitrary photograph, digital screenshot, or printed scan of a Sudoku puzzle, detects the puzzle boundary, scans each individual cell to identify numbers and their coordinates, generates the standardized 9x9 board array, and computes the complete puzzle solution in milliseconds.
+An autonomous computer vision and constraint satisfaction system that ingests an image of a Sudoku puzzle (photo, screenshot, or scan), locates the grid, recognizes the digits using a convolutional neural network (CNN), constructs the 9x9 board array, and computes the solution in under 2 milliseconds.
 
 ---
 
-## 🌟 Key Features
+## ⚡ Quick Start
 
-1. **Intelligent Grid Detection & Rectification**
-   - Localizes the 4 outer corners of the puzzle using adaptive thresholding, convex hull contour approximation, and perspective unwarping (`warpPerspective`).
-   - Automatically handles skewed angles, rotated grids, and external object intrusions (such as pencils or fingers).
+### 1. Installation
+```bash
+pip install -r requirements.txt
+```
 
-2. **Robust Cell Scanning & Ink Segmentation**
-   - Segments all 81 individual cells with dynamic margin cropping to eliminate grid line interference.
-   - Contrast and background estimation handles varied lighting, textured crumpled paper, and shaded background cells.
-   - Connected component filtering reliably distinguishes real primary cell numbers from empty cells, background paper wrinkles, and tiny candidate pencil marks.
+### 2. Command-Line Usage
+Scan and solve any puzzle image from the terminal:
+```bash
+python cli.py samples/sample_app_screenshot.png
+```
+*Optional: pass `--json` to output structured JSON data, or `--no-vis` to skip image artifact generation.*
 
-3. **High-Accuracy Neural Digit Recognition (CNN)**
-   - Custom PyTorch convolutional neural network trained across 17 core typography families (sans-serif, serif, monospace, bold, regular).
-   - Achieves 100% recognition accuracy on digital app screenshots, printed books, and real-world textured puzzles.
+### 3. Interactive Web & Desktop App
+Start the interactive application:
+```bash
+python app.py
+```
+Or launch directly in a standalone desktop window on macOS:
+```bash
+./run_app.command
+```
 
-4. **Instantaneous MRV Constraint Solver**
-   - High-performance backtracking solver leveraging the **Minimum Remaining Values (MRV)** heuristic and forward checking.
-   - Solves typical puzzles in **0.7 to 2.0 milliseconds**.
-   - Validates initial puzzles against standard Sudoku constraints to prevent invalid configurations.
+---
 
-5. **Visual Solution Projection**
-   - Inverses the perspective transformation matrix ($M^{-1}$) to project solved numbers cleanly back onto the original unwarped image.
-   - Generates step-by-step visual artifacts for inspection.
+## 🧩 Python API
 
-6. **Apple HIG User Interface & Dynamic Port App**
-   - **Dynamic Port Web App (`app.py`)**: Automatically detects occupied ports and binds to an ephemeral free port so it never conflicts with existing local services or browser workspaces.
-   - **Apple Style Guide Interface**: Modern San Francisco typography, title-case action controls, squircle card containers, and clean empty state dropzone.
-   - **CLI Tool (`cli.py`)**: Fast command-line scanner with formatted ASCII grid output and JSON export.
-   - **Native macOS Launcher (`launcher.c` / `run_app.command`)**: Mach-O launcher that boots a dedicated chromeless window with zero browser interference.
+```python
+import cv2
+from pipeline import SudokuPipeline
+
+pipeline = SudokuPipeline()
+image = cv2.imread("samples/sample_digital_print.png")
+
+result = pipeline.process_image(image)
+
+print("Scanned Clues:", result["scanned_array"])
+print("Solved Grid:", result["solved_array"])
+print(f"Solved in {result['solve_time_ms']} ms")
+```
+
+---
+
+## 🔬 Pipeline Overview
+
+1. **Grid Localization**: Detects puzzle boundaries using adaptive thresholding and contour convex hull polygon approximation.
+2. **Perspective Rectification**: Unwarps angled photos and skewed perspective into a normalized 900x900 pixel plane.
+3. **Cell Segmentation & Noise Filtering**: Splits the board into 81 cells, filtering out grid lines, paper wrinkles, colored cell backgrounds, and tiny pencil notes.
+4. **Neural Digit Classifier**: PyTorch CNN trained across multiple typography families to recognize digits (1–9).
+5. **MRV Constraint Solver**: Backtracking solver using the Minimum Remaining Values (MRV) heuristic and forward checking to solve valid configurations in under 2ms.
+6. **Visual Overlay**: Inverts the homography matrix to project the solved digits directly back onto the original photo.
 
 ---
 
 ## 📁 Repository Structure
 
 ```
-sudoku-vision-solver/
-├── app.py                     # Dynamic-port Flask Web App & REST API
-├── cli.py                     # Command-line interface for batch/single image solving
-├── pipeline.py                # End-to-end vision & solver pipeline orchestrator
-├── sudoku_detector.py         # Grid corner localization, perspective warping & cell ROI
-├── digit_recognizer.py        # PyTorch CNN model architecture & inference engine
-├── sudoku_solver.py           # MRV backtracking solver & grid validator
-├── launcher.c                 # Native C launcher source for standalone macOS app
-├── run_app.command            # Shell script launcher
+├── pipeline.py            # End-to-end vision & solver pipeline orchestrator
+├── sudoku_detector.py     # Grid localization, unwarping & cell extraction
+├── digit_recognizer.py    # PyTorch CNN model architecture & inference
+├── sudoku_solver.py       # MRV backtracking solver & board validation
+├── cli.py                 # Command-line interface
+├── app.py                 # Flask web backend & API
+├── launcher.c             # Standalone macOS app launcher
+├── run_app.command        # Desktop shell launcher
 ├── models/
-│   └── digit_cnn.pt           # Trained PyTorch digit recognition weights
-├── samples/                   # Sample puzzle images (app screenshot, print, textured)
-├── output/                    # Visual output artifacts (scan visualization, solved overlay)
+│   └── digit_cnn.pt       # Trained PyTorch CNN weights
+├── samples/               # Sample puzzle images (screenshot, print, paper)
 ├── templates/
-│   └── index.html             # Apple HIG responsive Web UI
+│   └── index.html         # Apple HIG web interface
 └── tests/
-    └── test_pipeline.py       # Comprehensive unit & integration tests
+    └── test_pipeline.py   # Verification test suite
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🧪 Testing
 
-### 1. Environment Setup
-
-Activate the provided virtual environment:
+Run the test suite to verify end-to-end scanning and solving accuracy:
 ```bash
-source /Users/akotari/sudoku-solver-env/bin/activate
+python -m unittest discover -s tests
 ```
-
-Dependencies installed: `torch`, `torchvision`, `opencv-python`, `pillow`, `numpy`, `flask`.
-
----
-
-### 2. Command-Line Usage
-
-Run the CLI on any puzzle image:
-
-```bash
-python /Users/akotari/sudoku-vision-solver/cli.py <path_to_image>
-```
-
-#### Example:
-```bash
-python /Users/akotari/sudoku-vision-solver/cli.py /Users/akotari/sudoku-vision-solver/samples/sample_app_screenshot.png
-```
-
-#### Output:
-```text
-==================================================
- Processing: sample_app_screenshot.png
-==================================================
-
-[1] SCANNED 9x9 ARRAY (Detected Initial Clues):
-3 1 6 | 5 4 9 | . . .
-. . . | 6 7 2 | 5 . 1
-7 5 2 | 8 . 1 | . . .
-------+-------+------
-. . 1 | 2 8 . | 7 . .
-5 . . | 3 9 6 | . 1 .
-. . 8 | 1 5 7 | . 9 6
-------+-------+------
-. . 3 | . 1 . | . 6 .
-. . 4 | . . . | 1 . .
-1 6 5 | . 2 8 | . . .
-
-Total Clues Detected: 41/81 cells
-
-[2] SOLVED 9x9 ARRAY (Solved in 1.27 ms):
-3 1 6 | 5 4 9 | 8 2 7
-4 8 9 | 6 7 2 | 5 3 1
-7 5 2 | 8 3 1 | 6 4 9
-------+-------+------
-6 9 1 | 2 8 4 | 7 5 3
-5 4 7 | 3 9 6 | 2 1 8
-2 3 8 | 1 5 7 | 4 9 6
-------+-------+------
-8 7 3 | 4 1 5 | 9 6 2
-9 2 4 | 7 6 3 | 1 8 5
-1 6 5 | 9 2 8 | 3 7 4
-
-[3] VISUAL ARTIFACTS SAVED:
-  • Scan Detections: output/sample_app_screenshot_scan_visualization.png
-  • Solved Grid:     output/sample_app_screenshot_solved_grid.png
-  • Solved Overlay:  output/sample_app_screenshot_solved_overlay.png
-==================================================
-```
-
-To export raw JSON data, pass `--json`:
-```bash
-python /Users/akotari/sudoku-vision-solver/cli.py samples/sample_digital_print.png --json
-```
-
----
-
-### 3. Native macOS Standalone Application
-
-A dedicated native Mach-O application package is installed at:
-```
-/Users/akotari/Applications/Sudoku Vision Solver.app
-```
-
-Launch it with a double click from Finder or via terminal:
-```bash
-open "/Users/akotari/Applications/Sudoku Vision Solver.app"
-```
-
-**Features:**
-- **Zero Browser Interference**: Dynamically binds to kernel-assigned ephemeral ports so it never collides with running dev servers.
-- **Dedicated Window Mode**: Launches in an isolated chromeless window (`--app`) with its own temporary user data profile, never intersecting your browser tabs or sessions.
-- **Apple Style Guide Alignment**: Clean SF Pro typography, title-case action buttons, sliding segmented pill controls, squircle card rounding, and neutral system palettes.
-- **Pristine Empty State**: Launches with a clean drag-and-drop workspace without auto-loading sample images off rip. Sample puzzles are tucked into a clean popover menu.
-
----
-
-### 4. Running the Web UI in Development Mode
-```bash
-python /Users/akotari/sudoku-vision-solver/app.py
-```
-Open `http://127.0.0.1:5050` (or the dynamic port printed to terminal).
-
----
-
-### 5. Running the Test Suite
-```bash
-python /Users/akotari/sudoku-vision-solver/tests/test_pipeline.py
-```
-Results: `4 passed in ~0.10s`.
