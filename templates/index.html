@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sudoku Vision & Solver</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .sudoku-cell {
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .sudoku-cell:focus {
+      outline: none;
+      background-color: #e0e7ff;
+      border-color: #4f46e5;
+    }
+    .border-box-r {
+      border-right: 3px solid #1e293b !important;
+    }
+    .border-box-b {
+      border-bottom: 3px solid #1e293b !important;
+    }
+    .clue-cell {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+    .solved-cell {
+      background-color: #f0fdf4;
+      color: #15803d;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-sm">
+          9
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 leading-tight">Sudoku Vision & Solver</h1>
+          <p class="text-xs text-slate-500">Autonomous Grid Scanner, Digit OCR & Constraint Solver</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+          <span class="w-2 h-2 mr-1.5 rounded-full bg-emerald-500"></span>
+          Engine Ready
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Preset Samples & Uploader -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-2">Test with Provided Puzzle Images</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadSample('sample_app_screenshot.png')" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition border border-slate-200">
+              📱 Sample 1: App Screenshot
+            </button>
+            <button onclick="loadSample('sample_digital_print.png')" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition border border-slate-200">
+              📰 Sample 2: Digital Print (Serif)
+            </button>
+            <button onclick="loadSample('sample_textured_paper.jpg')" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition border border-slate-200">
+              📜 Sample 3: Textured Paper & Pencil
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg shadow-sm transition inline-flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Upload Custom Image
+            <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="uploadCustomImage(event)">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Column: Visual Stages (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <h2 class="font-bold text-slate-900">Computer Vision Pipeline View</h2>
+          <!-- Tab Buttons -->
+          <div class="flex space-x-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold" id="tabContainer">
+            <button class="tab-btn active px-3 py-1.5 rounded-md transition" onclick="switchTab('scan_vis')">1. Scan & Detection</button>
+            <button class="tab-btn px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition" onclick="switchTab('solved_overlay')">2. Solution Overlay</button>
+            <button class="tab-btn px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition" onclick="switchTab('solved_grid')">3. Solved Grid</button>
+            <button class="tab-btn px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition" onclick="switchTab('original')">Original</button>
+          </div>
+        </div>
+
+        <!-- Image Container -->
+        <div class="relative bg-slate-900 rounded-xl overflow-hidden min-h-[480px] flex items-center justify-center">
+          <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-sm flex flex-col items-center justify-center text-white z-10">
+            <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p class="text-sm font-medium">Scanning grid & identifying numbers...</p>
+          </div>
+
+          <img id="mainViewer" src="" alt="Viewer" class="max-h-[580px] w-auto object-contain mx-auto transition-opacity duration-200">
+          
+          <div id="placeholderText" class="text-slate-400 text-sm text-center p-8">
+            <svg class="w-12 h-12 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Select a sample above or upload an image to begin the scan.
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between text-xs text-slate-500">
+          <span id="tabDescription">Visualizing localized cells and recognized digit bounding boxes.</span>
+          <span id="gridConfidenceBadge" class="font-medium text-slate-700"></span>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive 9x9 Array & Solver (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div>
+              <h2 class="font-bold text-slate-900">Extracted 9x9 Array</h2>
+              <p class="text-xs text-slate-500">Live array representation from image scan</p>
+            </div>
+            <div id="statsBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">
+              <span id="clueCount">0</span> clues | <span id="solveTime">0</span> ms
+            </div>
+          </div>
+
+          <!-- 9x9 Interactive Board -->
+          <div class="flex justify-center mb-4">
+            <div id="sudokuBoard" class="grid grid-cols-9 border-2 border-slate-800 rounded-lg overflow-hidden bg-slate-800 gap-[1px]">
+              <!-- 81 cells will be rendered here -->
+            </div>
+          </div>
+
+          <!-- Solver status message -->
+          <div id="solverStatus" class="text-xs rounded-lg p-3 mb-4 hidden"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-4 border-t border-slate-100 flex gap-2">
+          <button onclick="solveCurrentGrid()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Solve Array
+          </button>
+          <button onclick="clearGrid()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let currentData = null;
+    let activeTab = 'scan_vis';
+    let initialClues = Array(9).fill(null).map(() => Array(9).fill(0));
+
+    // Initialize blank 9x9 board
+    function initBoard() {
+      const board = document.getElementById('sudokuBoard');
+      board.innerHTML = '';
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.maxLength = 1;
+          input.id = `cell-${r}-${c}`;
+          input.className = 'sudoku-cell bg-white text-slate-800';
+
+          if (c === 2 || c === 5) input.classList.add('border-box-r');
+          if (r === 2 || r === 5) input.classList.add('border-box-b');
+
+          input.addEventListener('input', (e) => {
+            const val = e.target.value.replace(/[^1-9]/g, '');
+            e.target.value = val;
+            if (val) {
+              e.target.classList.remove('solved-cell');
+              e.target.classList.add('clue-cell');
+              focusNext(r, c);
+            } else {
+              e.target.classList.remove('clue-cell', 'solved-cell');
+            }
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !e.target.value) {
+              focusPrev(r, c);
+            }
+          });
+
+          board.appendChild(input);
+        }
+      }
+    }
+
+    function focusNext(r, c) {
+      let nextC = c + 1;
+      let nextR = r;
+      if (nextC > 8) { nextC = 0; nextR++; }
+      if (nextR <= 8) {
+        const next = document.getElementById(`cell-${nextR}-${nextC}`);
+        if (next) next.focus();
+      }
+    }
+
+    function focusPrev(r, c) {
+      let prevC = c - 1;
+      let prevR = r;
+      if (prevC < 0) { prevC = 8; prevR--; }
+      if (prevR >= 0) {
+        const prev = document.getElementById(`cell-${prevR}-${prevC}`);
+        if (prev) prev.focus();
+      }
+    }
+
+    function renderArray(grid, isSolution = false) {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.getElementById(`cell-${r}-${c}`);
+          const val = grid[r][c];
+          cell.value = val !== 0 ? val : '';
+
+          if (initialClues[r][c] !== 0) {
+            cell.className = 'sudoku-cell clue-cell';
+          } else if (isSolution && val !== 0) {
+            cell.className = 'sudoku-cell solved-cell';
+          } else {
+            cell.className = 'sudoku-cell bg-white text-slate-800';
+          }
+
+          if (c === 2 || c === 5) cell.classList.add('border-box-r');
+          if (r === 2 || r === 5) cell.classList.add('border-box-b');
+        }
+      }
+    }
+
+    function getGridValues() {
+      const grid = [];
+      for (let r = 0; r < 9; r++) {
+        const row = [];
+        for (let c = 0; c < 9; c++) {
+          const val = document.getElementById(`cell-${r}-${c}`).value;
+          row.push(val ? parseInt(val) : 0);
+        }
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    function clearGrid() {
+      initialClues = Array(9).fill(null).map(() => Array(9).fill(0));
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.getElementById(`cell-${r}-${c}`);
+          cell.value = '';
+          cell.className = 'sudoku-cell bg-white text-slate-800';
+          if (c === 2 || c === 5) cell.classList.add('border-box-r');
+          if (r === 2 || r === 5) cell.classList.add('border-box-b');
+        }
+      }
+      document.getElementById('statsBadge').classList.add('hidden');
+      document.getElementById('solverStatus').classList.add('hidden');
+    }
+
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => btn.classList.remove('active', 'text-white'));
+      event.target.classList.add('active', 'text-white');
+
+      if (currentData && currentData.images && currentData.images[tabKey]) {
+        document.getElementById('mainViewer').src = currentData.images[tabKey];
+      }
+
+      const desc = document.getElementById('tabDescription');
+      if (tabKey === 'scan_vis') desc.innerText = 'Visualizing localized cells and recognized digit bounding boxes.';
+      else if (tabKey === 'solved_overlay') desc.innerText = 'Projected solution digits composited onto the original image.';
+      else if (tabKey === 'solved_grid') desc.innerText = 'Perspective-corrected puzzle grid with solved cells.';
+      else if (tabKey === 'original') desc.innerText = 'Original unedited input image.';
+    }
+
+    async function loadSample(sampleName) {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sample: sampleName })
+        });
+        const data = await res.json();
+        handleScanResponse(data);
+      } catch (err) {
+        showStatus('Error scanning sample: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function uploadCustomImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      setLoading(true);
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        handleScanResponse(data);
+      } catch (err) {
+        showStatus('Error scanning uploaded image: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function handleScanResponse(data) {
+      if (!data.success) {
+        showStatus(data.error || 'Failed to process image', 'error');
+        return;
+      }
+      currentData = data;
+      initialClues = data.scanned_array.map(row => [...row]);
+
+      // Update image viewer
+      document.getElementById('placeholderText').classList.add('hidden');
+      document.getElementById('mainViewer').classList.remove('hidden');
+      document.getElementById('mainViewer').src = data.images[activeTab] || data.images.scan_vis;
+
+      // Populate grid
+      if (data.is_solvable && data.solved_array) {
+        renderArray(data.solved_array, true);
+        showStatus(`Puzzle solved successfully in ${data.solve_time_ms} ms!`, 'success');
+      } else {
+        renderArray(data.scanned_array, false);
+        showStatus(data.error || 'Puzzle scanned, but could not find a unique solution.', 'warning');
+      }
+
+      // Stats
+      document.getElementById('statsBadge').classList.remove('hidden');
+      document.getElementById('clueCount').innerText = data.clues_count;
+      document.getElementById('solveTime').innerText = data.solve_time_ms;
+    }
+
+    async function solveCurrentGrid() {
+      const grid = getGridValues();
+      try {
+        const res = await fetch('/api/solve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ grid })
+        });
+        const data = await res.json();
+        if (data.success && data.is_solvable) {
+          renderArray(data.solved_array, true);
+          showStatus(`Array solved in ${data.solve_time_ms} ms!`, 'success');
+          document.getElementById('solveTime').innerText = data.solve_time_ms;
+        } else {
+          showStatus(data.error || 'Cannot solve this grid configuration.', 'error');
+        }
+      } catch (err) {
+        showStatus('Solver error: ' + err.message, 'error');
+      }
+    }
+
+    function showStatus(msg, type) {
+      const el = document.getElementById('solverStatus');
+      el.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800', 'bg-amber-50', 'text-amber-800');
+      if (type === 'success') {
+        el.classList.add('bg-emerald-50', 'text-emerald-800');
+      } else if (type === 'error') {
+        el.classList.add('bg-rose-50', 'text-rose-800');
+      } else {
+        el.classList.add('bg-amber-50', 'text-amber-800');
+      }
+      el.innerText = msg;
+    }
+
+    function setLoading(isLoading) {
+      const overlay = document.getElementById('loadingOverlay');
+      if (isLoading) overlay.classList.remove('hidden');
+      else overlay.classList.add('hidden');
+    }
+
+    // Initialize on load
+    window.onload = () => {
+      initBoard();
+      // Auto-load sample 1 on start
+      loadSample('sample_app_screenshot.png');
+    };
+  </script>
+</body>
+</html>

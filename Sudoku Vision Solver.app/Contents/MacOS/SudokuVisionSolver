@@ -1,0 +1,24 @@
+#!/bin/bash
+PROJECT_DIR="/Users/akotari/sudoku-vision-solver"
+PYTHON_BIN="/Users/akotari/sudoku-solver-env/bin/python3"
+
+# Check if server is already running
+if curl -s http://127.0.0.1:5050 > /dev/null 2>&1; then
+    open "http://127.0.0.1:5050"
+    exit 0
+fi
+
+# Start the Flask server in background
+cd "$PROJECT_DIR"
+nohup "$PYTHON_BIN" app.py > /tmp/sudoku_app.log 2>&1 &
+
+# Wait for server to bind port
+for i in {1..30}; do
+    if curl -s http://127.0.0.1:5050 > /dev/null 2>&1; then
+        break
+    fi
+    sleep 0.2
+done
+
+# Open default browser
+open "http://127.0.0.1:5050"

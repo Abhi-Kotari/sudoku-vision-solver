@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sudoku-vision-solver"
+version = "1.0.0"
+description = "Autonomous Sudoku Grid Scanner, Digit OCR, and Constraint Solver"
+authors = [{name = "Abhi Kotari", email = "abhi.kotari007@gmail.com"}]
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "opencv-python>=4.7.0",
+    "pillow>=9.0.0",
+    "numpy>=1.20.0",
+    "flask>=2.2.0",
+]
+
+[project.scripts]
+sudoku-scan = "cli:main"
+sudoku-web = "app:main"
