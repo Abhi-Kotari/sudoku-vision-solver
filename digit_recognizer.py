@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 import cv2
 import numpy as np
 
-MODEL_PATH = '/Users/akotari/sudoku-vision-solver/models/digit_cnn.pt'
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'models', 'digit_cnn.pt')
 
 class DigitCNN(nn.Module):
     def __init__(self):
