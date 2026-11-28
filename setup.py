@@ -7,7 +7,7 @@ setup(
     author="Abhi Kotari",
     author_email="abhi.kotari007@gmail.com",
     packages=find_packages(),
-    py_modules=["pipeline", "sudoku_detector", "digit_recognizer", "sudoku_solver", "cli", "app", "gui"],
+    py_modules=["pipeline", "sudoku_detector", "digit_recognizer", "sudoku_solver", "cli", "app"],
     install_requires=[
         "torch>=2.0.0",
         "torchvision>=0.15.0",
@@ -19,7 +19,6 @@ setup(
     entry_points={
         "console_scripts": [
             "sudoku-scan=cli:main",
-            "sudoku-gui=gui:main",
             "sudoku-web=app:main",
         ],
     },

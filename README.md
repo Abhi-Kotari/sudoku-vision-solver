@@ -28,10 +28,11 @@ An end-to-end computer vision and constraint satisfaction pipeline that takes an
    - Inverses the perspective transformation matrix ($M^{-1}$) to project solved numbers cleanly back onto the original unwarped image.
    - Generates step-by-step visual artifacts for inspection.
 
-6. **Standalone Native Desktop App & Dynamic Web UI**
-   - **Standalone Native GUI (`gui.py`)**: 100% self-contained desktop window (Tkinter). Zero browser tabs, zero open ports, runs completely independently on your desktop.
-   - **Dynamic Port Web App (`app.py`)**: Automatically detects occupied ports and binds to an ephemeral free port so it never conflicts with existing local services.
+6. **Apple HIG User Interface & Dynamic Port App**
+   - **Dynamic Port Web App (`app.py`)**: Automatically detects occupied ports and binds to an ephemeral free port so it never conflicts with existing local services or browser workspaces.
+   - **Apple Style Guide Interface**: Modern San Francisco typography, title-case action controls, squircle card containers, and clean empty state dropzone.
    - **CLI Tool (`cli.py`)**: Fast command-line scanner with formatted ASCII grid output and JSON export.
+   - **Native macOS Launcher (`launcher.c` / `run_app.command`)**: Mach-O launcher that boots a dedicated chromeless window with zero browser interference.
 
 ---
 
@@ -39,19 +40,20 @@ An end-to-end computer vision and constraint satisfaction pipeline that takes an
 
 ```
 sudoku-vision-solver/
-├── gui.py                     # Standalone Native Desktop GUI (0 browser tabs / 0 ports)
 ├── app.py                     # Dynamic-port Flask Web App & REST API
 ├── cli.py                     # Command-line interface for batch/single image solving
 ├── pipeline.py                # End-to-end vision & solver pipeline orchestrator
 ├── sudoku_detector.py         # Grid corner localization, perspective warping & cell ROI
 ├── digit_recognizer.py        # PyTorch CNN model architecture & inference engine
 ├── sudoku_solver.py           # MRV backtracking solver & grid validator
+├── launcher.c                 # Native C launcher source for standalone macOS app
+├── run_app.command            # Shell script launcher
 ├── models/
 │   └── digit_cnn.pt           # Trained PyTorch digit recognition weights
 ├── samples/                   # Sample puzzle images (app screenshot, print, textured)
 ├── output/                    # Visual output artifacts (scan visualization, solved overlay)
 ├── templates/
-│   └── index.html             # Responsive Web UI
+│   └── index.html             # Apple HIG responsive Web UI
 └── tests/
     └── test_pipeline.py       # Comprehensive unit & integration tests
 ```
